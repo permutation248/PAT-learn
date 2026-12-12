@@ -20,7 +20,7 @@ bash temp/run_pat_vllm_minimal.sh
 - `.runtime/cache/`、`.runtime/tmp/`：此项目自己的运行缓存与临时文件。
 - `.runtime/migration/path-relocation.json`：本机环境重定位记录。环境启动脚本和 PAT 扩展的动态库搜索路径已改到当前项目。
 
-环境仍使用服务器 `/root/miniconda3/bin/python` 提供的基础解释器以及系统 NVIDIA 驱动。上述大文件和生成结果不纳入 Git，所以仅克隆仓库不会自动得到服务器上安装好的环境与权重。旧源码位置保留兼容软链接，供历史命令找到当前源码；新示例不经过该入口。
+环境仍使用服务器 `/root/miniconda3/bin/python` 提供的基础解释器以及系统 NVIDIA 驱动。上述大文件和生成结果不纳入 Git，所以仅克隆仓库不会自动得到服务器上安装好的环境与权重。旧 ai-infra/repos/PAT 入口已移除，请从当前项目启动；原工作区中的历史结果和共享资源仍保留。
 
 所有 GPU 测试使用公共锁 `/root/autodl-tmp/.gpu-validation.lock`，与服务器其他实验串行运行。`temp/pat_env.sh` 集中设置路径，动态库路径不会继承旧实验目录；示例还会检查进程未加载 `ai-infra` 下的动态库。
 
