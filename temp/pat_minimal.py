@@ -10,6 +10,7 @@
 import argparse
 import math
 import sys
+from pathlib import Path
 
 import torch
 import prefix_attn
@@ -109,6 +110,9 @@ def main():
     print(f"最大绝对误差: {max_error:.8f}（PAT 使用 FP16，允许小幅舍入差异）")
     torch.testing.assert_close(actual, reference, rtol=2e-3, atol=2e-3)
     assert returned is None
+    old_mappings = [line for line in Path("/proc/self/maps").read_text().splitlines() if "/ai-infra/" in line]
+    assert not old_mappings, "加载了旧 ai-infra 动态库：" + repr(old_mappings)
+    print("[路径校验] 未加载旧 ai-infra 目录中的动态库。")
     print("PAT_MINIMAL_PASSED：原生调用成功，与普通注意力参考结果一致。")
 
     if args.full:

@@ -9,6 +9,7 @@
 import argparse
 import json
 import os
+import sys
 from pathlib import Path
 
 # 必须在导入 vLLM、创建 LLM 之前选择 V0 引擎和 PAT 后端。
@@ -18,6 +19,8 @@ os.environ["VLLM_ATTENTION_BACKEND"] = "PREFIX_ATTN"
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
 import torch
+import prefix_attn
+import prefix_attn._prefix_attn as pat_extension
 import vllm
 from transformers import AutoTokenizer
 from vllm import LLM, SamplingParams
@@ -26,14 +29,18 @@ import vllm.attention.backends.prefix_attn as pat_backend
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    base = Path(os.environ.get("AI_INFRA_ROOT", "/root/autodl-tmp/ai-infra"))
+    base = Path(__file__).resolve().parents[1] / ".runtime"
     parser.add_argument("--model", default=str(base / "models/Qwen3-8B"))
     parser.add_argument("--gpu-memory-utilization", type=float, default=0.50)
     args = parser.parse_args()
     if not 0 < args.gpu_memory_utilization <= 1:
         parser.error("--gpu-memory-utilization 必须大于 0 且不超过 1")
-    output_path = Path(__file__).with_name("pat_vllm_minimal_results.json")
+    output_dir = Path(os.environ.get("PAT_OUTPUT_DIR", str(Path(__file__).resolve().parent / "outputs")))
+    output_dir.mkdir(parents=True, exist_ok=True)
+    output_path = output_dir / "pat_vllm_minimal_results.json"
 
+    print("[环境] Python:", sys.executable)
+    print("[环境] PAT 原生扩展:", pat_extension.__file__)
     print("[环境] vLLM 版本:", vllm.__version__)
     print("[环境] 已打补丁的 PAT 后端:", pat_backend.__file__)
     print("[环境] 本地模型:", args.model)
@@ -138,7 +145,13 @@ def main():
                   "common_prefix_tokens": common, "records": records,
                   "kernel_calls": stats["kernel_calls"], "expected_kernel_calls": expected,
                   "max_kernel_batch": stats["max_kernel_batch"], "first_call": stats["first_call"],
-                  "passed": True, "performance_benchmark": False}
+                  "passed": True, "performance_benchmark": False,
+                  "runtime_paths": {"python": sys.executable, "prefix": sys.prefix,
+                                    "pat_package": prefix_attn.__file__, "pat_extension": pat_extension.__file__,
+                                    "vllm_package": vllm.__file__, "pat_backend": pat_backend.__file__}}
+        old_mappings = [line for line in Path("/proc/self/maps").read_text().splitlines() if "/ai-infra/" in line]
+        assert not old_mappings, "加载了旧 ai-infra 动态库：" + repr(old_mappings)
+        report["loaded_ai_infra_libraries"] = old_mappings
         output_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
         print("\n[算法调用证据]", json.dumps(stats["first_call"], ensure_ascii=False))
         print(f"PAT 调用次数：{stats['kernel_calls']}；预期：{expected}；最大 batch：{stats['max_kernel_batch']}")

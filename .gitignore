@@ -29,3 +29,8 @@ venv/
 # Local editor configuration and generated learning-demo results
 /.vscode/settings.json
 /temp/pat_vllm_minimal_results.json
+
+# Machine-local standalone runtime and validation outputs
+/.runtime/
+/temp/outputs/
+/temp/runs/
